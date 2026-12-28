@@ -1,0 +1,31 @@
+{
+    "landing": {
+        "level": "LEVEL 01",
+        "samples": [
+            [ 60, "+4.6 m/s", "100%" ],
+            [ 428, "+14.5 m/s", "100%" ],
+            [ 540, "+8.9 m/s", "94%" ],
+            [ 660, "+2.8 m/s", "87%" ]
+        ],
+        "cutoffFrame": 665,
+        "replayFrame": 788,
+        "resultFrame": 1577,
+        "action": "NEXT LEVEL",
+        "touchdown": [ "2.5 m/s", "0.0 m/s", "0°" ],
+        "fuel": "87%"
+    },
+    "crash": {
+        "level": "LEVEL 01",
+        "samples": [
+            [ 60, "+4.6 m/s", "100%" ],
+            [ 428, "+14.5 m/s", "100%" ],
+            [ 540, "+17.6 m/s", "100%" ]
+        ],
+        "cutoffFrame": 553,
+        "replayFrame": 1075,
+        "resultFrame": 2150,
+        "action": "RETRY LEVEL",
+        "touchdown": [ "17.9 m/s", "0.0 m/s", "0°" ],
+        "fuel": "100%"
+    }
+}
