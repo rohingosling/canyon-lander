@@ -1,0 +1,51 @@
+{
+    "landing": {
+        "level": "LEVEL 01",
+        "samples": [
+            [ 60, "+4.6 m/s", "100%" ],
+            [ 428, "+13.8 m/s", "99%" ],
+            [ 540, "+8.1 m/s", "92%" ]
+        ],
+        "cutoffFrame": 651,
+        "preparationFrame": 1251,
+        "replayFrame": 1252,
+        "playbackTime": "0.0 / 15.8 s",
+        "resultFrame": 2203,
+        "action": "NEXT LEVEL",
+        "touchdown": [ "2.5 m/s", "0.0 m/s", "0°" ],
+        "fuel": "85%"
+    },
+    "miss": {
+        "level": "LEVEL 01",
+        "samples": [
+            [ 60, "+4.6 m/s", "100%" ],
+            [ 428, "+13.2 m/s", "98%" ],
+            [ 540, "+7.6 m/s", "91%" ],
+            [ 660, "+1.5 m/s", "84%" ]
+        ],
+        "cutoffFrame": 664,
+        "preparationFrame": 1264,
+        "replayFrame": 1265,
+        "playbackTime": "0.0 / 16.1 s",
+        "resultFrame": 2229,
+        "action": "RETRY LEVEL",
+        "touchdown": [ "1.3 m/s", "0.0 m/s", "0°" ],
+        "fuel": "83%"
+    },
+    "crash": {
+        "level": "LEVEL 01",
+        "samples": [
+            [ 60, "+4.6 m/s", "100%" ],
+            [ 428, "+14.6 m/s", "100%" ],
+            [ 540, "+17.6 m/s", "100%" ]
+        ],
+        "cutoffFrame": 541,
+        "preparationFrame": 1141,
+        "replayFrame": 1142,
+        "playbackTime": "0.0 / 14.0 s",
+        "resultFrame": 1983,
+        "action": "RETRY LEVEL",
+        "touchdown": [ "17.6 m/s", "0.0 m/s", "0°" ],
+        "fuel": "0%"
+    }
+}

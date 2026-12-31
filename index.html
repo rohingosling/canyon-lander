@@ -1,0 +1,243 @@
+<!doctype html>
+<!--
+    Project:     Canyon Lander
+    Version:     1.1.0
+    Date:        2026-12-26
+    Author:      Rohin Gosling
+    Description: Flight instruments, mission menus and keyboard reference.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090f19">
+    <meta name="audio-credit" content="FX_004_footstep_gravel_r.wav by d00121058, CC0 1.0, https://freesound.org/people/d00121058/sounds/390757/">
+    <meta name="audio-credit" content="beep beep by Kodack, CC0 1.0, https://freesound.org/people/Kodack/sounds/258193/">
+    <meta name="audio-credit" content="beep.wav by SamsterBirdies, CC0 1.0, https://freesound.org/people/SamsterBirdies/sounds/561347/">
+    <title>Canyon Lander</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./src/styles/game.css">
+    <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+    <main id="game" aria-label="Canyon Lander">
+        <header id="hud" aria-label="Flight instruments">
+            <div id="mission">
+                <svg class="badge" viewBox="0 0 44 46" aria-hidden="true">
+                    <path d="M22 2 41 12v22L22 44 3 34V12Z" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="m6 31 9-15 7 13 8-10 8 12v2l-16 8L6 33Z" fill="currentColor"/>
+                    <path d="m6 31 9-15-1 11 3-2 5 4 8-10-1 9 3-1 6 6v-2l-8-13-8 10-7-13Z" fill="#fff4d6"/>
+                    <circle cx="25" cy="13" r="3.25" fill="#fff4d6"/>
+                </svg>
+                <div>
+                    <div class="course"><span id="level">LEVEL 01</span><span id="level-name"></span></div>
+                    <div id="status" role="status">READY</div>
+                </div>
+            </div>
+            <div class="readouts">
+                <div id="altimeter" title="Height above the nearest surface under the lander's center">
+                    <div class="label">Altitude</div>
+                    <div class="number"><span id="altitude"></span> <span class="unit">m</span></div>
+                </div>
+                <div>
+                    <div class="label" id="descent-label">Descent</div>
+                    <div class="number" id="speed"><span id="velocity"></span> <span class="unit">m/s</span></div>
+                </div>
+                <div id="drift-meter" title="Positive drift is to the right">
+                    <div class="label">Drift</div>
+                    <div class="number"><span id="drift"></span> <span class="unit">m/s</span></div>
+                </div>
+                <div id="tilt-meter" title="Positive tilt is clockwise">
+                    <div class="label">Tilt</div>
+                    <div class="number" id="tilt"></div>
+                </div>
+                <div class="gauge" id="fuelbox">
+                    <div class="label" id="fuel-label">Fuel</div>
+                    <data class="number" id="fuel"></data>
+                    <div class="blocks" id="fuelbar" aria-hidden="true"></div>
+                </div>
+                <div class="gauge" id="structurebox" title="Only a fully repaired lander shows 100%. Restore structure on a red spanner pad from Level 10.">
+                    <div class="label" id="structure-label">Structure</div>
+                    <data class="number" id="structure" aria-labelledby="structure-label"></data>
+                    <div class="blocks" id="structurebar" aria-hidden="true"></div>
+                </div>
+            </div>
+            <div class="tools">
+                <button id="pause" aria-label="Pause" aria-keyshortcuts="P Escape" title="Pause (P or Esc)" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>
+                </button>
+                <button id="help" aria-label="Flight help" aria-keyshortcuts="H" title="Flight help (H)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17h.01"/></svg>
+                    <span>Help</span>
+                </button>
+                <button id="fullscreen" aria-label="Full screen" title="Full screen (F)" aria-keyshortcuts="F" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+                </button>
+            </div>
+        </header>
+        <p id="fullscreen-status" role="status" hidden></p>
+        <p id="screenshot-error" role="alert" hidden>Couldn’t save the screenshot. Please try again.</p>
+
+        <div id="stage">
+            <div id="overlay">
+                <section class="panel" id="mission-panel" aria-labelledby="title" aria-describedby="message">
+                    <div id="illustration" aria-hidden="true">
+                        <svg viewBox="0 0 320 160" fill="none" stroke="currentColor">
+                            <circle cx="160" cy="80" r="70" stroke-dasharray="2 6"/>
+                            <circle cx="160" cy="80" r="61" opacity=".4"/>
+                            <path d="M74 80h24m124 0h24M160 1v16m0 126v16M30 47h8m-4-4v8m228 48h8m-4-4v8M65 122h6m-3-3v6m205-93h6m-3-3v6"/>
+                            <path d="M93 61a70 70 0 0 1 44-47m90 85a70 70 0 0 1-44 47" stroke="#f7c279" stroke-width="2"/>
+                        </svg>
+                        <canvas id="model" width="384" height="384"></canvas>
+                    </div>
+                    <div id="eyebrow" hidden></div>
+                    <h1 id="title">Canyon <span>Lander</span></h1>
+                    <p id="message">Brake with thrust. Counter-roll to stop spinning. Land both feet on the striped pad.</p>
+                    <fieldset id="difficulty-picker" aria-describedby="difficulty-detail">
+                        <legend>Difficulty</legend>
+                        <div class="difficulty-options">
+                            <button id="difficulty-easy" aria-pressed="true">Easy</button>
+                            <button id="difficulty-medium" aria-pressed="false">Medium</button>
+                            <button id="difficulty-hard" aria-pressed="false">Hard</button>
+                        </div>
+                        <p id="difficulty-detail" aria-live="polite"></p>
+                    </fieldset>
+                    <div id="stats" hidden></div>
+                    <button id="action" class="primary">START</button>
+                    <button id="replay-level" aria-keyshortcuts="R" title="Fly this level again (R)" hidden>REPLAY LEVEL<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg></button>
+                    <button id="play-level" aria-controls="level-picker">PLAY · LEVEL</button>
+                    <button id="restart" aria-keyshortcuts="R" hidden>Restart level</button>
+                    <div class="settings">
+                        <button id="sound" aria-pressed="true">Sound</button>
+                        <button id="av-sync" aria-pressed="true" title="Align live visuals with sound">A/V sync</button>
+                        <button id="hud-toggle" aria-pressed="true" title="Show the dials and warning lights on the home screen, in flight, replays, videos and screenshots">HUD</button>
+                        <button id="flip-instruments" aria-pressed="true" title="Turn off for the internal cockpit view. Turn on to make the VOR bar and horizon follow the lander.">Flip Instruments</button>
+                        <button id="strobe" aria-pressed="true" title="Flash the roof light within 15 m of a landing, refueling or repair pad">Landing Strobe</button>
+                    </div>
+                    <div class="replay-options">
+                        <button id="watch-replay" hidden>Watch replay</button>
+                        <button id="save-replay" hidden>Save replay (MP4)</button>
+                        <button id="save-screenshot" hidden>Save screenshot (PNG)</button>
+                    </div>
+                    <p id="export-status" role="status" hidden></p>
+                    <a id="export-download" hidden>Download MP4</a>
+                    <button id="menu" hidden>Main menu</button>
+                    <p id="hint" hidden></p>
+                </section>
+                <section class="panel" id="level-picker" aria-labelledby="level-title" hidden>
+                    <h1 id="level-title">Select <span>level</span></h1>
+                    <div class="level-summary">
+                        <span id="level-difficulty"></span>
+                        <span id="level-count"></span>
+                    </div>
+                    <div id="level-grid" role="group" aria-labelledby="level-title"></div>
+                    <p id="level-detail"></p>
+                    <button id="back-to-menu" aria-keyshortcuts="Escape">Back</button>
+                </section>
+            </div>
+            <div id="view">
+                <canvas id="screen" tabindex="-1" aria-label="Lander in the lunar canyon. Press H for flight help."></canvas>
+            </div>
+        </div>
+        <p id="replay-preparation" role="status" hidden>Preparing replay…</p>
+
+        <nav id="controls" aria-label="Flight controls">
+            <div id="legend">
+                <button id="left" aria-label="Roll left" aria-keyshortcuts="A ArrowLeft" tabindex="-1" disabled>
+                    <kbd>A</kbd><kbd>←</kbd> Roll left
+                </button>
+                <button id="thrust" aria-label="Main engine thrust" aria-keyshortcuts="Space W ArrowUp" tabindex="-1" disabled>
+                    <kbd>Space</kbd><kbd>W</kbd><kbd>↑</kbd> Thrust
+                </button>
+                <button id="right" aria-label="Roll right" aria-keyshortcuts="D ArrowRight" tabindex="-1" disabled>
+                    <kbd>D</kbd><kbd>→</kbd> Roll right
+                </button>
+            </div>
+            <div id="shortcuts">
+                <span><kbd>P</kbd> Pause</span>
+                <span><kbd>R</kbd> Restart</span>
+                <span><kbd>F</kbd> Full screen</span>
+            </div>
+            <div id="playback" hidden>
+                <button id="toggle-replay" aria-keyshortcuts="Space" aria-label="Pause replay" title="Pause replay (Space)" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path class="pause-icon" d="M5 3h5v18H5zm9 0h5v18h-5z"/>
+                        <path class="play-icon" d="M5 3v18l15-9z"/>
+                    </svg>
+                    <span id="replay-action">Pause</span>
+                </button>
+                <button id="restart-replay" aria-label="Replay from start" title="Replay from start" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>
+                    <span>Replay from start</span>
+                </button>
+                <span id="playback-time" role="timer"></span>
+                <input id="progress" type="range" min="0" max="100" step="any" value="0" aria-label="Replay position"
+                    aria-keyshortcuts="ArrowLeft ArrowRight" title="Drag to seek. Tap ← or → for 1 second, hold for 4×. Space pauses or plays.">
+                <span id="zoom"></span>
+                <button id="save-frame" aria-label="Save screenshot (PNG)" title="Save this replay frame as a PNG" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Screenshot</span>
+                </button>
+                <button id="skip" aria-keyshortcuts="Enter">
+                    <span id="skip-prompt" hidden>Press</span> <kbd>Enter</kbd> <span id="skip-label">Skip replay</span>
+                </button>
+            </div>
+        </nav>
+
+        <dialog id="help-dialog" aria-labelledby="help-title">
+            <h2 id="help-title">Flight manual</h2>
+            <p>Use short burns to slow down. Tilt and thrust to move sideways, then fire the opposite attitude thruster to stop rotating.</p>
+            <dl>
+                <dt>Move between buttons</dt><dd>↑ ↓ ← →</dd>
+                <dt>Choose a button</dt><dd>Enter / Space</dd>
+                <dt>Thrust</dt><dd>Space / W / ↑</dd>
+                <dt>Roll left / right</dt><dd>A / D or ← / →</dd>
+                <dt>Pause or resume</dt><dd>P / Esc</dd>
+                <dt>Restart level</dt><dd>R</dd>
+                <dt>Full screen</dt><dd>F</dd>
+                <dt>Play or pause replay</dt><dd>Space or timeline</dd>
+                <dt>Replay from start</dt><dd>↶ on timeline</dd>
+                <dt>Rewind / fast-forward</dt><dd>Hold ← / →</dd>
+                <dt>Go to replay / skip replay</dt><dd>Enter / double-click</dd>
+                <dt>Flight manual</dt><dd>H</dd>
+            </dl>
+            <p><strong>Start</strong> opens Level 01. Choose a difficulty and select <strong>Play · Level</strong> to fly any unlocked canyon. Use the arrow keys to move, Enter or Space to fly, or Esc to go back. A successful landing unlocks the next level before the replay. This browser saves progress across difficulties when local storage is available.</p>
+            <p>Land both feet on the tiled deck above the amber stripes. A short beep and two steady green lights confirm touchdown. The engines cut when a foot touches the goal deck, the canyon floor or a rock resting on either surface. A rock under a foot can tilt the lander as it settles. On a ledge, you can lift off again with fuel in the tank or in reserve.</p>
+            <p><strong>Goal and canyon floor</strong> · <span id="limits"></span></p>
+            <p>Each flight starts with 100 structure points and 50 fuel units on Easy, 40 on Medium or 30 on Hard. A light hit against the canyon costs 5 points, a medium hit costs 10 and a hard hit costs 15. A destructive impact or zero structure ends your flight.</p>
+            <p>Loose rock damage depends on size and closing speed. The smallest rocks and hits at 0.32 m/s or less cost nothing. The largest rocks cost 1 point at 5 m/s or faster. Fractional damage adds up. Structure rounds to the nearest percent, with 100% reserved for a full ten-block bar.</p>
+            <p>Rock dust fades over 6–12 seconds. Jets can lift settled dust and kick up fresh dust from the canyon walls and floor. The main engine raises a larger cloud than the attitude thrusters. Together these clouds stay below 35% opacity. Use the instruments to check speed, roll and ground clearance during a rockfall.</p>
+            <p>The fuel and structure bars each have three red blocks followed by seven green ones. Above 30%, the corresponding warning light is green. At 30% or less it turns red and its alarm sounds once a second. At 10% or less, the light and any remaining block flash together. Two high beeps mean low fuel. A descending pair means low structure. Both can sound together.</p>
+            <p>At <strong>Empty</strong>, the main engine and attitude thrusters share <strong>5 fuel units in reserve</strong>. The jets fire together in random full-power bursts, averaging 50% of normal thrust. Only firing jets use fuel. Expect about 5.3 seconds with the main engine alone. Rolling at the same time burns fuel faster. The FUEL light flashes twice a second and the alarm sounds a double-beep every half-second while the tank is empty, even after the reserve runs out. Taking on any fuel at a blue pad restores the full reserve.</p>
+            <p>On repair and refueling pads, stop rolling and keep each foot’s downward speed below 6 m/s on Easy, 4 m/s on Medium or 2.5 m/s on Hard. At or above that speed, the lander breaks up.</p>
+            <p>From Level 10, look for one <strong>red spanner pad</strong> about two-thirds of the way along the route. Rest both feet fully on the deck and release the controls. A wrench clicks as the pad restores 10 structure points per second from its 100-point supply. If both fuel and reserve run out, only a blue pad with fuel left can get you airborne again.</p>
+            <p>From Level 26, each <strong>blue droplet pad</strong> holds one tank of fuel for your difficulty. Settle and release the controls to take on 4 fuel units per second. The pump ticks while fuel flows. Two rising tones mean your tank is full or the pad is empty.</p>
+            <p>Lift off at any time and return for the remaining supply. On either type of pad, three arrows on each side of the icon mean full. Two mean at least two-thirds remains. One stays lit until the pad is empty, when the lights go dark and the icon becomes an outline.</p>
+            <p>With <strong>Landing Strobe</strong> on, the roof light flashes once a second when the lander’s center is within 15 meters of the nearest point on a deck. Empty service pads count too. With reduced motion, the light stays steady in range.</p>
+            <p>Altitude measures clearance below the lowest part of the lander, using the surface under its center. Positive readings on the top strip mean downward speed, rightward drift and clockwise tilt. Below 20 m, <strong>Fast descent</strong> warns when you exceed the goal’s descent limit for your drift. Descending faster than 12 m/s triggers it at any altitude.</p>
+            <p><strong>HUD</strong> shows seven dials and two warning lights called annunciators. Look above the fuel gauge for STRUCTURE on top and FUEL below. The fuel gauge reads from E to F, the drift needle shows sideways speed and the horizon shows roll.</p>
+            <p>On the <strong>ADF</strong> above the VOR, the white arrowhead points to the nearest landing, refueling or repair pad. North stays up. The ADF automatically follows the closest beacon, even on an empty pad.</p>
+            <p>When the main engine starts, the attitude indicator briefly shows 10° nose down. When the engine stops, it shows 10° nose up. The dial reaches 10° in 0.6 seconds and eases back to center over the next 1.2 seconds. This is a visual cue only.</p>
+            <p>Touching down on a refueling, repair or landing pad makes the horizon bob and the ADF needle swing briefly. A slower touchdown gives a smaller swing. Rock strikes cause a slower, more pronounced swing. Canyon bumps and ground crashes also move both instruments. The triangle still shows your roll.</p>
+            <p>If the lander breaks apart, the attitude indicator keeps tracking the roll of the cockpit as it tumbles and comes to rest.</p>
+            <p>Try <strong>Flip Instruments</strong> on the home screen. It starts on. The horizon tilts with the lander and the VOR bar shows your position relative to the striped landing pad. If the bar is left of center, fly right. Each dot represents 2 meters. The outer dot means 8 meters or more.</p>
+            <p>Turn <strong>Flip Instruments</strong> off for the internal cockpit view. The horizon tilts opposite your roll and the VOR bar points toward the pad. Fly toward the bar to center it.</p>
+            <p>Below the VOR, the short altimeter hand counts tens of meters and the long hand counts meters. Add 100 meters when you see 100+. The vertical speed needle rises for a climb and drops for a descent. It stops at 15 m/s in either direction. The numeric strip shows the actual speed.</p>
+            <p>After touchdown, choose <strong>Next Level</strong> to advance or <strong>Replay Level</strong> to fly the same canyon again. Choose <strong>Watch replay</strong> to see your recorded flight.</p>
+            <p>During replay, press ↓ to reach the playback buttons. Use ← and → to move between them. Press ↑ to return to the replay and use ← and → to seek.</p>
+            <p>Replays and videos start at launch and end five seconds after engine cutoff or an explosion. The view stays fixed while you fly. Replays and videos zoom smoothly up to 3×, keeping the lander and final landing pad in view. At results, set <strong>HUD</strong> and <strong>Flip Instruments</strong> before choosing <strong>Watch replay</strong> or <strong>Save replay (MP4)</strong>.</p>
+            <p>To save a screenshot, pause a flight or use the camera on the replay bar. The PNG includes any visible dials and warning lights.</p>
+            <button class="primary" id="close-help" autofocus>Close manual</button>
+        </dialog>
+
+        <dialog id="restart-dialog" aria-labelledby="restart-title" aria-describedby="restart-description">
+            <h2 id="restart-title">Restart level?</h2>
+            <p id="restart-description">You’ll lose this run and start the same level again with a full tank.</p>
+            <div class="choices">
+                <button id="cancel-restart" autofocus>Cancel</button>
+                <button class="primary" id="confirm-restart">Restart level</button>
+            </div>
+        </dialog>
+    </main>
+</body>
+</html>
