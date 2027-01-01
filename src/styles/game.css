@@ -1,0 +1,1251 @@
+/*
+ * Project:     Canyon Lander
+ * Version:     1.2.0
+ * Date:        2026-12-26
+ * Author:      Rohin Gosling
+ * Description: Full-window flight deck, mission selector and compact controls.
+ */
+
+:root
+{
+    color-scheme: dark;
+    --ink:    #eef4fc;
+    --muted:  #a6b6cb;
+    --line:   #344256;
+    --panel:  #101a29;
+    --gold:   #ffc16a;
+    --green:  #8de0bb;
+    --gutter: clamp(16px, 3vw, 72px);
+    --mono:   Consolas, "Liberation Mono", monospace;
+    font: clamp(15px, 1.05vw, 19px)/1.45 "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: #080e18;
+}
+
+*
+{
+    box-sizing: border-box;
+}
+
+[hidden]
+{
+    display: none !important;
+}
+
+body, h1, h2, p
+{
+    margin: 0;
+}
+
+#game
+{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #080e18;
+}
+
+#stage
+{
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+}
+
+#view
+{
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    container-type: size;
+    background: #050b14;
+}
+
+#screen
+{
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100cqw, 100cqh * 4 / 3);
+    height: auto;
+    aspect-ratio: 4 / 3;
+    box-shadow: 0 0 0 1px #283749, 0 0 70px #0007;
+    outline: none;
+    touch-action: none;
+}
+
+#replay-preparation
+{
+    position: absolute;
+    top: calc(100% / 3);
+    transform: translateY(-50%);
+    inset-inline: 0;
+    margin: auto;
+    width: max-content;
+    max-width: 92%;
+    padding: .65rem 1.2rem;
+    background: var(--panel);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px #0008;
+    color: var(--gold);
+    font-weight: 600;
+    text-align: center;
+    pointer-events: none;
+    user-select: none;
+}
+
+button, a
+{
+    color: inherit;
+    font: 600 .94rem/1.2 "Segoe UI", sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+button
+{
+    padding: .8rem;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #182436;
+}
+
+button:enabled:hover
+{
+    background: #23354b;
+    border-color: #728aa7;
+    color: white;
+}
+
+button:disabled
+{
+    cursor: default;
+}
+
+button:focus-visible, a:focus-visible, #progress:focus-visible
+{
+    outline: 2px solid #91e8ff;
+    outline-offset: 3px;
+}
+
+/* Flight instruments */
+
+#hud, #controls
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-inline: var(--gutter);
+    gap: 1rem;
+    background: #101926;
+    z-index: 1;
+}
+
+#hud
+{
+    min-height: 4.9rem;
+    border-bottom: 1px solid var(--line);
+}
+
+#mission, .readouts, .tools, .tools button, #status
+{
+    display: flex;
+    align-items: center;
+}
+
+#mission
+{
+    gap: .8rem;
+    font: bold 1.12rem/1.3 var(--mono);
+    letter-spacing: .05em;
+}
+
+.course
+{
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    white-space: nowrap;
+}
+
+#level
+{
+    font-size: 1.35rem;
+}
+
+#level-name
+{
+    padding-left: .8rem;
+    border-left: 1px solid var(--line);
+    font: 600 1rem/1.25 "Segoe UI", sans-serif;
+    letter-spacing: normal;
+    color: var(--muted);
+}
+
+.badge
+{
+    width: 2.7rem;
+    color: var(--gold);
+}
+
+#status
+{
+    gap: .5em;
+    color: var(--gold);
+    font-size: .77rem;
+    margin-top: .18rem;
+}
+
+#status::before
+{
+    content: "";
+    display: block;
+    width: .52em;
+    height: .52em;
+    background: currentColor;
+    border-radius: 50%;
+}
+
+.readouts
+{
+    width: min(61vw, 58rem);
+    justify-content: space-between;
+}
+
+.readouts > div
+{
+    padding-left: clamp(10px, 1.25vw, 28px);
+    border-left: 1px solid var(--line);
+}
+
+.label, legend, .stat, #eyebrow, .level-summary
+{
+    font: bold .77rem/1.4 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--muted);
+}
+
+.number
+{
+    font: bold 1.55rem/1.1 var(--mono);
+    margin-top: .2rem;
+}
+
+#altimeter, #tilt-meter
+{
+    min-width: 6.6rem;
+}
+
+.readouts > :nth-child(2), #drift-meter
+{
+    min-width: 8.1rem;
+}
+
+.unit
+{
+    font-size: .83rem;
+    color: var(--muted);
+}
+
+.gauge
+{
+    color: var(--gold);
+    display: grid;
+    grid-template-columns: auto clamp(48px, 5.8vw, 6rem);
+    align-items: center;
+    gap: .2rem .65rem;
+}
+
+.gauge .label
+{
+    grid-column: 1 / -1;
+}
+
+.gauge .number
+{
+    margin: 0;
+    min-width: 4ch;
+}
+
+.blocks
+{
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    height: .64rem;
+}
+
+.warn
+{
+    color: #ff977e;
+}
+
+.good
+{
+    color: var(--green);
+}
+
+.tools
+{
+    gap: .45rem;
+}
+
+.tools button
+{
+    justify-content: center;
+    gap: .45rem;
+    padding: 0 .6rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    background: transparent;
+}
+
+.tools svg, #save-frame svg, #restart-replay svg, #replay-level svg
+{
+    width: 1.25rem;
+    stroke: currentColor;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.85;
+}
+
+#fullscreen[aria-pressed=true]
+{
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+#fullscreen-status, #screenshot-error
+{
+    position: absolute;
+    top: 5.2rem;
+    right: 1rem;
+    max-width: min(90%, 18rem);
+    padding: .7rem 1rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    font-size: .9rem;
+    z-index: 2;
+}
+
+/* Mission panel */
+
+#overlay
+{
+    flex: 0 0 clamp(370px, 35vw, 680px);
+    display: grid;
+    align-items: safe center;
+    justify-items: center;
+    padding: 1.3rem clamp(26px, 3.1vw, 70px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--line);
+    background:
+        radial-gradient(ellipse at 50% 18%, #1a2b42, transparent 60%),
+        linear-gradient(#101b2c, #0b121e 85%);
+}
+
+.panel
+{
+    max-width: 25rem;
+    width: 100%;
+    text-align: center;
+}
+
+#illustration
+{
+    display: grid;
+    place-items: center;
+    height: clamp(88px, 100dvh - 630px, min(20dvh, 230px));
+    color: #738dac;
+    margin: 0 auto .65rem;
+}
+
+#model, #illustration svg
+{
+    grid-area: 1 / 1;
+    min-height: 0;
+    height: 100%;
+    max-width: 100%;
+}
+
+#model
+{
+    width: auto;
+    height: 76%;
+    transform: rotate(-9deg);
+    filter: drop-shadow(0 8px 12px #0009);
+}
+
+#eyebrow
+{
+    color: var(--gold);
+    margin-bottom: .7rem;
+}
+
+h1, h2
+{
+    font: 900 2.1rem/1 "Segoe UI Black", "Arial Black", sans-serif;
+    letter-spacing: -.035em;
+    text-transform: uppercase;
+}
+
+#illustration:not([hidden]) ~ h1, #level-title
+{
+    font-size: clamp(33px, 2.96vw, 52px);
+    color: #fff3df;
+    font-style: italic;
+}
+
+h1 span
+{
+    color: var(--gold);
+}
+
+#message
+{
+    margin: 1rem 0 1.55rem;
+    color: #ced9e9;
+    text-wrap: balance;
+}
+
+fieldset, legend
+{
+    padding: 0;
+    border: 0;
+    margin: 0;
+}
+
+fieldset
+{
+    min-width: 0;
+    text-align: left;
+}
+
+legend
+{
+    margin-bottom: .55rem;
+}
+
+.difficulty-options, #stats, .replay-options, .choices
+{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .45rem;
+}
+
+.difficulty-options [aria-pressed=true]
+{
+    color: var(--gold);
+    background: #382c21;
+    border-color: var(--gold);
+    box-shadow: inset 0 -2px var(--gold);
+}
+
+#difficulty-detail, #hint, #export-status
+{
+    color: var(--muted);
+    font-size: .93rem;
+    line-height: 1.48;
+    margin-top: .75rem;
+}
+
+#difficulty-detail
+{
+    min-height: 4.3em;
+    margin-bottom: .4rem;
+}
+
+#action, #play-level, #replay-level, #menu, #restart, .replay-options:has(button:not([hidden]))
+{
+    width: 100%;
+    margin-top: .7rem;
+}
+
+.primary
+{
+    background: var(--gold);
+    color: #271a0c;
+    border-color: transparent;
+    padding: 1rem;
+    font-weight: 800;
+    box-shadow: inset 0 -3px 0 #be773a;
+}
+
+#action, #play-level, #replay-level
+{
+    letter-spacing: .065em;
+    font-size: 1rem;
+    position: relative;
+}
+
+#replay-level svg
+{
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+#action::after, #play-level::after, #back-to-menu::before
+{
+    content: "";
+    position: absolute;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    width: .5em;
+    height: .5em;
+    right: 1.35rem;
+    top: 48%;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.primary:enabled:hover
+{
+    background: #ffda9f;
+    color: #231910;
+    border-color: transparent;
+}
+
+.primary:active
+{
+    box-shadow: none;
+}
+
+.settings
+{
+    display: flex;
+    justify-content: space-between;
+    gap: .25rem;
+    margin-top: 1.15rem;
+}
+
+.settings button
+{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .35rem;
+    text-wrap: balance;
+    font-size: .9rem;
+    padding: .4rem .15rem;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+}
+
+.settings button::after
+{
+    content: "";
+    width: 1.9rem;
+    height: 1rem;
+    border-radius: .55rem;
+    background: radial-gradient(circle at .5rem 50%, #9eacc0 .32rem, transparent .36rem), #334154;
+}
+
+.settings [aria-pressed=true]::after
+{
+    background: radial-gradient(circle at 1.4rem 50%, var(--green) .32rem, transparent .36rem), #305249;
+}
+
+#menu, #back-to-menu, #export-download
+{
+    background: transparent;
+    color: var(--gold);
+}
+
+#export-download
+{
+    display: inline-block;
+    margin: .55rem 0;
+}
+
+#stats
+{
+    padding: 1rem 0;
+    margin-bottom: 1rem;
+    border-block: 1px solid var(--line);
+}
+
+.stat strong
+{
+    display: block;
+    text-transform: none;
+    color: var(--ink);
+    margin-top: .25rem;
+    letter-spacing: normal;
+    font-size: 1.12rem;
+}
+
+.replay-options, .choices
+{
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.replay-options button
+{
+    padding-inline: .4rem;
+}
+
+#save-screenshot
+{
+    grid-column: 1 / -1;
+}
+
+.panel button:disabled
+{
+    opacity: .6;
+}
+
+/* Campaign selection */
+
+#overlay:has(#level-picker:not([hidden]))
+{
+    grid-template-rows: minmax(0, 1fr);
+}
+
+#level-picker
+{
+    display: grid;
+    height: min(100%, 39rem);
+    grid-template-rows: auto auto minmax(min-content, 1fr) auto auto;
+}
+
+.level-summary
+{
+    display: flex;
+    justify-content: space-between;
+    margin: 1.5rem 0 .75rem;
+}
+
+#level-difficulty
+{
+    color: var(--gold);
+}
+
+#level-grid
+{
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-auto-rows: minmax(24px, 1fr);
+    gap: .28rem;
+}
+
+#level-grid button
+{
+    padding: 0;
+    font: bold .94rem/1 var(--mono);
+    border-color: #647e9b;
+    background: #263b54;
+    outline-offset: 0;
+}
+
+#level-grid button:disabled
+{
+    border-color: #2a394c;
+    background: #0c1522;
+    color: #72849b;
+    opacity: 1;
+}
+
+#level-grid button:enabled:hover
+{
+    background: #3d5c80;
+    border-color: #a3c5e9;
+}
+
+#level-grid button:enabled:focus
+{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #271a0c;
+}
+
+#level-detail
+{
+    margin: 1rem 0;
+    font-weight: 600;
+    color: #fff3df;
+}
+
+#back-to-menu
+{
+    position: relative;
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: .065em;
+}
+
+#back-to-menu::before
+{
+    left: 1.35rem;
+    transform: translateY(-50%) rotate(-135deg);
+}
+
+/* The keyboard legend doubles as a compact pointer controller. */
+
+#controls, #legend, #shortcuts, #controls button, #shortcuts span, #playback
+{
+    display: flex;
+    align-items: center;
+}
+
+#controls
+{
+    border-top: 1px solid var(--line);
+    min-height: 3.65rem;
+    font-size: .88rem;
+    font-weight: 600;
+    color: #bccadc;
+}
+
+#legend, #shortcuts
+{
+    gap: clamp(.4rem, 2vw, 2rem);
+}
+
+#controls button, #shortcuts span
+{
+    font-size: inherit;
+    color: inherit;
+    gap: .4rem;
+    white-space: nowrap;
+}
+
+#controls button
+{
+    touch-action: none;
+    user-select: none;
+    padding: .55rem;
+    border: none;
+    background: transparent;
+}
+
+#controls button:enabled:hover
+{
+    color: white;
+    background: #1e3048;
+}
+
+kbd
+{
+    font: bold .86rem/1.7 var(--mono);
+    padding: 0 .4em;
+    min-width: 1.85em;
+    text-align: center;
+    color: #e7eef9;
+    background: #202d3e;
+    border: 1px solid #44566e;
+    border-radius: 4px;
+    box-shadow: 0 2px 0 #070c16;
+}
+
+#controls .active kbd
+{
+    color: #251601;
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: none;
+}
+
+#playback
+{
+    width: min(100%, 72rem);
+    min-width: 0;
+    margin: auto;
+    gap: 1rem;
+    justify-content: center;
+    font-family: var(--mono);
+}
+
+#playback #toggle-replay
+{
+    color: var(--gold);
+    min-width: 5.4rem;
+}
+
+#toggle-replay svg
+{
+    width: 1.25rem;
+    fill: currentColor;
+}
+
+#playback.paused .pause-icon, #playback:not(.paused) .play-icon
+{
+    display: none;
+}
+
+/* Keep the timeline and buttons in place when pause hides Skip. */
+
+#playback.paused #skip
+{
+    visibility: hidden;
+}
+
+#playback-time
+{
+    min-width: 13ch;
+    white-space: nowrap;
+}
+
+#playback.countdown #playback-time
+{
+    color: var(--gold);
+    font-size: 1rem;
+}
+
+#progress
+{
+    accent-color: var(--gold);
+    flex: 1;
+    height: 2.4rem;
+    margin: 0;
+    min-width: 0;
+    cursor: pointer;
+    touch-action: none;
+}
+
+/* Modal help and restart confirmation */
+
+dialog
+{
+    margin: auto;
+    width: min(94vw, 31rem);
+    max-height: 94dvh;
+    border: 1px solid #4b5e77;
+    border-radius: 8px;
+    padding: 1.7rem;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 20px 100px #000a;
+}
+
+dialog::backdrop
+{
+    background: #030812cd;
+}
+
+h2
+{
+    font-size: 1.55rem;
+}
+
+dialog p
+{
+    color: #c2d1e4;
+    margin: 1rem 0;
+}
+
+dl
+{
+    margin: 0;
+    padding: 1rem 0;
+    border-block: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .35rem .55rem;
+}
+
+dd
+{
+    font-family: var(--mono);
+    text-align: right;
+    color: var(--gold);
+    margin: 0;
+}
+
+#close-help
+{
+    width: 100%;
+}
+
+/* Compact laptops, browser zoom and narrow windows */
+
+@media (max-width: 1199px)
+{
+    #level-name
+    {
+        display: none;
+    }
+}
+
+@media (max-width: 1150px), (max-height: 710px)
+{
+    :root
+    {
+        font-size: 14px;
+        --gutter: 16px;
+    }
+
+    #help span, #shortcuts span:last-child
+    {
+        display: none;
+    }
+
+    #hud
+    {
+        min-height: 4.3rem;
+    }
+
+    #level
+    {
+        font-size: 1.2rem;
+    }
+
+    .readouts
+    {
+        flex: 1;
+    }
+
+    .readouts > div
+    {
+        padding-left: 1vw;
+    }
+
+    .number
+    {
+        font-size: 1.35rem;
+    }
+
+    #controls
+    {
+        min-height: 3.3rem;
+    }
+
+    #legend, #shortcuts
+    {
+        gap: .6rem;
+    }
+
+    #overlay
+    {
+        padding: 1rem 1.8rem;
+    }
+
+    #message
+    {
+        margin: .8rem 0 1rem;
+    }
+
+    #illustration
+    {
+        height: clamp(64px, 100dvh - 605px, min(17dvh, 140px));
+    }
+}
+
+@media (max-height: 630px)
+{
+    #level-title
+    {
+        font-size: 1.8rem;
+    }
+
+    .level-summary, #level-detail
+    {
+        margin: .45rem 0;
+    }
+
+    #level-grid
+    {
+        gap: 3px;
+    }
+
+    #back-to-menu
+    {
+        padding-block: .5rem;
+    }
+
+    #illustration, #hint
+    {
+        display: none;
+    }
+
+    #difficulty-detail
+    {
+        min-height: 3em;
+    }
+
+    .settings, #difficulty-detail, #message, #stats
+    {
+        margin: .5rem 0;
+    }
+
+    #stats
+    {
+        padding: .5rem 0;
+    }
+
+    #overlay
+    {
+        padding-block: .7rem;
+    }
+
+    .panel:has(#stats:not([hidden])) button
+    {
+        padding-block: .55rem;
+    }
+
+    .panel:has(#replay-level:not([hidden])) :is(#action, #replay-level, .replay-options, #menu)
+    {
+        margin-top: .4rem;
+    }
+
+    dialog
+    {
+        font-size: .92rem;
+        padding: 1rem;
+    }
+
+    dialog p, dl
+    {
+        margin: .55rem 0;
+    }
+
+    dl
+    {
+        padding: .6rem 0;
+        gap: .2rem;
+    }
+}
+
+@media (max-width: 980px)
+{
+    #toggle-replay span, #restart-replay span
+    {
+        display: none;
+    }
+
+    #playback #toggle-replay
+    {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 1340px)
+{
+    .gauge
+    {
+        grid-template-columns: auto;
+        gap: .12rem;
+    }
+
+    .blocks
+    {
+        width: 4.5rem;
+        height: .42rem;
+        gap: 1px;
+    }
+}
+
+@media (max-width: 880px)
+{
+    #drift-meter, #shortcuts, #save-frame span
+    {
+        display: none;
+    }
+
+    #controls
+    {
+        justify-content: center;
+    }
+
+    .blocks
+    {
+        width: 4.1rem;
+    }
+
+    #mission
+    {
+        gap: .5rem;
+    }
+
+    .badge
+    {
+        width: 2rem;
+    }
+}
+
+@media (max-width: 740px)
+{
+    #overlay
+    {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: #0b1422f5;
+        border: none;
+        padding-inline: 1rem;
+    }
+
+    /* Keep the preview visible while changing settings on the home screen. */
+
+    #overlay:has(#mission-panel:not([hidden]) #difficulty-picker:not([hidden]))
+    {
+        position: static;
+        flex-basis: min(50%, 350px);
+    }
+
+    #illustration
+    {
+        display: none;
+    }
+
+    #tilt-meter, .badge, #legend kbd:not(:first-child), #playback:not(.countdown) #skip kbd
+    {
+        display: none;
+    }
+
+    #hud
+    {
+        gap: .4rem;
+    }
+
+    .readouts, #legend
+    {
+        justify-content: space-evenly;
+    }
+
+    .readouts > div, .readouts > :nth-child(2), #altimeter
+    {
+        min-width: 0;
+    }
+
+    #legend
+    {
+        width: 100%;
+        gap: 0;
+    }
+}
+
+@media (max-width: 740px) and (orientation: portrait)
+{
+    #stage:has(#difficulty-picker:not([hidden]))
+    {
+        flex-direction: column-reverse;
+    }
+
+    #overlay:has(#difficulty-picker:not([hidden]))
+    {
+        flex-basis: 62%;
+    }
+}
+
+@media (max-width: 740px) and (max-height: 700px)
+{
+    #overlay:has(#difficulty-picker:not([hidden]))
+    {
+        padding-block: .25rem;
+    }
+
+    #illustration:not([hidden]) ~ h1
+    {
+        font-size: 1.8rem;
+    }
+
+    #difficulty-detail, #illustration:not([hidden]) ~ #message
+    {
+        min-height: 0;
+        line-height: 1.25;
+        margin: .35rem 0;
+    }
+
+    #difficulty-picker legend, #difficulty-picker:not([hidden]) ~ .settings
+    {
+        margin-block: 0;
+    }
+
+    #difficulty-picker:not([hidden]) ~ :is(#action, #play-level), .difficulty-options button
+    {
+        margin-top: .3rem;
+        padding-block: .5rem;
+    }
+}
+
+@media (max-width: 560px)
+{
+    #fullscreen
+    {
+        display: none;
+    }
+}
+
+@media (max-width: 530px)
+{
+    :root
+    {
+        --gutter: 6px;
+        font-size: 13px;
+    }
+
+    #altimeter, #legend kbd, #zoom
+    {
+        display: none;
+    }
+
+    .label, #status
+    {
+        letter-spacing: 0;
+    }
+
+    #controls button
+    {
+        padding: .85rem .45rem;
+    }
+
+    #legend button
+    {
+        flex: 1;
+        justify-content: center;
+    }
+
+    #thrust
+    {
+        color: var(--gold);
+    }
+
+    #legend .active
+    {
+        background: #345a78;
+    }
+
+    #playback
+    {
+        flex-wrap: wrap;
+        gap: 0 .5rem;
+    }
+
+    #progress
+    {
+        order: 1;
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 380px)
+{
+    #hud, .tools
+    {
+        gap: .15rem;
+    }
+
+    .number
+    {
+        font-size: 1.2rem;
+    }
+
+    .blocks
+    {
+        width: 3.65rem;
+    }
+}
